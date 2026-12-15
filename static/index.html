@@ -1,0 +1,594 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Nanobot 智能决策工作台</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #0f131a;
+      --panel: #161c26;
+      --panel-2: #1d2533;
+      --border: #2a3446;
+      --text: #eef2f8;
+      --muted: #94a3b8;
+      --accent: #3b82f6;
+      --accent-2: #10b981;
+      --warn: #f59e0b;
+      --danger: #ef4444;
+      --gold: #eab308;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "Microsoft YaHei", "PingFang SC", -apple-system, BlinkMacSystemFont, sans-serif;
+      background: radial-gradient(circle at top right, #1b2436 0%, var(--bg) 52%);
+      color: var(--text);
+      min-height: 100vh;
+    }
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+      padding: 14px 28px;
+      border-bottom: 1px solid var(--border);
+      background: rgba(15, 19, 26, 0.88);
+      backdrop-filter: blur(10px);
+      position: sticky;
+      top: 0;
+      z-index: 20;
+    }
+    .brand { display: flex; align-items: center; gap: 12px; min-width: 0; }
+    .brand-logo {
+      width: 38px; height: 38px; flex-shrink: 0; border-radius: 10px;
+      background: linear-gradient(135deg, #3b82f6, #10b981);
+      display: grid; place-items: center; font-size: 20px; font-weight: 700;
+    }
+    .brand h1 { margin: 0; font-size: 18px; letter-spacing: 0.4px; }
+    .brand span { font-size: 12px; color: var(--muted); }
+    .header-actions { display: flex; align-items: center; gap: 10px; flex-shrink: 0; }
+    .badge {
+      padding: 6px 12px; border-radius: 999px; font-size: 12px; font-weight: 600;
+      border: 1px solid var(--border); background: var(--panel-2); color: var(--muted);
+      display: flex; align-items: center; gap: 7px; white-space: nowrap;
+    }
+    .dot { width: 8px; height: 8px; flex-shrink: 0; border-radius: 50%; background: var(--warn); }
+    .dot.live { background: var(--accent-2); box-shadow: 0 0 8px var(--accent-2); }
+    button {
+      cursor: pointer; border: none; border-radius: 10px; font-family: inherit;
+      font-weight: 600; transition: all 0.16s ease;
+    }
+    .btn-ghost {
+      background: var(--panel-2); color: var(--text); border: 1px solid var(--border);
+      padding: 8px 14px; font-size: 13px; white-space: nowrap; flex-shrink: 0;
+    }
+    .btn-ghost:hover { border-color: var(--accent); color: #fff; }
+    .btn-primary {
+      background: linear-gradient(135deg, #2563eb, #3b82f6); color: #fff;
+      padding: 12px 22px; font-size: 14px;
+    }
+    .btn-primary:hover { filter: brightness(1.08); transform: translateY(-1px); }
+    .btn-primary:disabled { opacity: 0.55; cursor: not-allowed; transform: none; }
+
+    .layout {
+      max-width: 1380px; margin: 0 auto; padding: 24px 28px 40px;
+      display: grid; grid-template-columns: 420px 1fr; gap: 22px;
+      align-items: start;
+    }
+    @media (max-width: 1020px) { .layout { grid-template-columns: 1fr; } }
+
+    .card {
+      background: var(--panel); border: 1px solid var(--border);
+      border-radius: 16px; padding: 20px;
+    }
+    .card-title {
+      font-size: 14px; font-weight: 700; color: #cbd5e1; margin: 0 0 14px;
+      display: flex; align-items: center; justify-content: space-between;
+    }
+    textarea {
+      width: 100%; min-height: 118px; resize: vertical;
+      background: var(--panel-2); color: var(--text);
+      border: 1px solid var(--border); border-radius: 12px;
+      padding: 14px; font-size: 15px; line-height: 1.6; font-family: inherit;
+      outline: none;
+    }
+    textarea:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(59,130,246,0.18); }
+
+    .chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0 16px; }
+    .chip {
+      font-size: 12px; color: #cbd5e1; background: var(--panel-2);
+      border: 1px solid var(--border); padding: 6px 10px; border-radius: 8px;
+      cursor: pointer; text-align: left;
+    }
+    .chip:hover { border-color: var(--accent); color: #fff; }
+
+    .input-footer { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+    .hint { font-size: 12px; color: var(--muted); }
+
+    /* Trace timeline */
+    .trace-list { display: flex; flex-direction: column; gap: 10px; margin-top: 8px; }
+    .trace-item {
+      background: var(--panel-2); border: 1px solid var(--border);
+      border-left: 3px solid var(--accent); border-radius: 10px;
+      padding: 10px 12px; font-size: 12.5px; line-height: 1.5;
+    }
+    .trace-item.done { border-left-color: var(--accent-2); }
+    .trace-item.warn { border-left-color: var(--warn); }
+    .trace-head { display: flex; justify-content: space-between; font-weight: 700; margin-bottom: 4px; }
+    .trace-meta { color: var(--muted); font-size: 11.5px; overflow-wrap: anywhere; }
+
+    /* Right decision board */
+    .board-empty {
+      min-height: 460px; display: flex; flex-direction: column;
+      align-items: center; justify-content: center; text-align: center;
+      color: var(--muted); gap: 12px;
+    }
+    .board-empty .big-icon { font-size: 46px; }
+    .verdict-hero {
+      background: linear-gradient(135deg, rgba(37,99,235,0.20), rgba(16,185,129,0.16));
+      border: 1px solid rgba(59,130,246,0.45); border-radius: 14px;
+      padding: 20px; margin-bottom: 18px;
+    }
+    .verdict-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; }
+    .tag {
+      display: inline-block; padding: 3px 10px; border-radius: 999px;
+      font-size: 11.5px; font-weight: 700; background: rgba(59,130,246,0.22); color: #93c5fd;
+      margin-bottom: 8px;
+    }
+    .verdict-option { font-size: 21px; font-weight: 800; margin: 2px 0 8px; color: #fff; }
+    .verdict-text { font-size: 14px; color: #dbeafe; line-height: 1.65; margin: 0; }
+    .conf-box {
+      min-width: 96px; text-align: center; background: rgba(15,19,26,0.65);
+      border: 1px solid rgba(16,185,129,0.5); border-radius: 12px; padding: 10px 12px;
+    }
+    .conf-num { font-size: 28px; font-weight: 800; color: var(--accent-2); line-height: 1.1; }
+    .conf-label { font-size: 11px; color: var(--muted); margin-top: 3px; }
+
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 16px; }
+    @media (max-width: 780px) { .grid-2 { grid-template-columns: 1fr; } }
+
+    .opt-row {
+      background: var(--panel-2); border: 1px solid var(--border);
+      border-radius: 12px; padding: 12px 14px; margin-bottom: 10px;
+    }
+    .opt-row.winner { border-color: var(--accent-2); }
+    .opt-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 8px; }
+    .opt-name { font-weight: 700; font-size: 14px; }
+    .opt-score { font-weight: 800; font-size: 15px; color: var(--accent-2); }
+    .bar-bg { height: 7px; border-radius: 999px; background: #0f131a; overflow: hidden; margin-bottom: 8px; }
+    .bar-fill { height: 100%; border-radius: 999px; background: linear-gradient(90deg, #3b82f6, #10b981); }
+    .opt-details { font-size: 12.5px; color: var(--muted); line-height: 1.55; }
+
+    .risk-item, .action-item {
+      background: var(--panel-2); border: 1px solid var(--border);
+      border-radius: 10px; padding: 11px 13px; margin-bottom: 9px; font-size: 13px; line-height: 1.55;
+    }
+    .sev {
+      display: inline-block; padding: 1px 7px; border-radius: 6px; font-size: 11px; font-weight: 700; margin-right: 6px;
+    }
+    .sev-高 { background: rgba(239,68,68,0.2); color: #fca5a5; }
+    .sev-中 { background: rgba(245,158,11,0.2); color: #fcd34d; }
+    .sev-低 { background: rgba(16,185,129,0.2); color: #6ee7b7; }
+
+    .history-item {
+      padding: 10px 12px; background: var(--panel-2); border: 1px solid var(--border);
+      border-radius: 10px; margin-bottom: 8px; font-size: 12.5px;
+    }
+    .history-item strong { display: block; color: var(--text); margin-bottom: 4px; }
+    .history-sub { color: var(--muted); font-size: 11.5px; display: flex; justify-content: space-between; }
+
+    /* Modal */
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(0,0,0,0.68);
+      display: none; align-items: center; justify-content: center; z-index: 50;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      width: 460px; max-width: 92vw; background: var(--panel);
+      border: 1px solid var(--border); border-radius: 16px; padding: 22px;
+    }
+    .field { margin-bottom: 14px; }
+    .field label { display: block; font-size: 12.5px; color: var(--muted); margin-bottom: 6px; }
+    .field input, .field select {
+      width: 100%; background: var(--panel-2); color: var(--text);
+      border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px;
+      font-size: 13.5px; font-family: inherit;
+    }
+    .modal-footer { display: flex; justify-content: flex-end; gap: 10px; margin-top: 18px; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <div class="brand-logo">🧭</div>
+      <div>
+        <h1>Nanobot 智能决策工作台</h1>
+        <span>Powered by HKUDS/nanobot SDK · 一句话自动拆解、量化评分、风险评估与行动规划</span>
+      </div>
+    </div>
+    <div class="header-actions">
+      <div class="badge" id="modeBadge"><span class="dot" id="modeDot"></span><span id="modeText">检测中…</span></div>
+      <button class="btn-ghost" onclick="openConfigModal()">⚙ 模型配置</button>
+    </div>
+  </header>
+
+  <main class="layout">
+    <!-- Left Column: Input + Agent Execution Trace + History -->
+    <section style="display:flex; flex-direction:column; gap:18px;">
+      <div class="card">
+        <div class="card-title">
+          <span>💬 输入一句话开始智能决策</span>
+          <span style="font-size:11.5px; color:var(--muted);">Ctrl + Enter 提交</span>
+        </div>
+        <textarea id="promptInput" placeholder="例如：我有 30 万闲钱，纠结是提前还房贷、买稳健理财，还是拿去做一个儿童桌面硬件副业？"></textarea>
+
+        <div class="chips">
+          <button class="chip" onclick="useSample(this.innerText)">我有 30 万预算，纠结提前还房贷还是做一个儿童桌面硬件副业？</button>
+          <button class="chip" onclick="useSample(this.innerText)">3 人小团队 1 个月做 MVP，选全自研后端还是直接用现成云服务？</button>
+          <button class="chip" onclick="useSample(this.innerText)">两个 Offer：大厂外包薪资高 25%，创业公司正式岗有成长空间怎么选？</button>
+        </div>
+
+        <div class="input-footer">
+          <span class="hint">将自动调度 3 个 Nanobot 决策工具</span>
+          <button class="btn-primary" id="runBtn" onclick="runDecision()">开始智能决策 →</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">
+          <span>⚡ Nanobot Agent 实时执行轨迹</span>
+          <span id="traceCount" style="font-size:12px; color:var(--muted);">待命</span>
+        </div>
+        <div id="traceList" class="trace-list">
+          <div class="trace-meta">输入问题后，这里会实时展示意图推理与工具调用（weighted_decision_matrix / risk_roi_evaluator / save_decision_record）。</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">
+          <span>📚 决策历史档案</span>
+          <button class="btn-ghost" style="padding:4px 9px; font-size:11.5px;" onclick="loadHistory()">刷新</button>
+        </div>
+        <div id="historyList"><div class="trace-meta">暂无历史决策记录</div></div>
+      </div>
+    </section>
+
+    <!-- Right Column: Structured Decision Dashboard -->
+    <section class="card" id="boardPanel">
+      <div class="board-empty" id="emptyState">
+        <div class="big-icon">🧠</div>
+        <div style="font-size:17px; font-weight:700; color:#e2e8f0;">输入一句话，立即生成量化决策看板</div>
+        <div style="max-width:440px; font-size:13.5px; line-height:1.7;">
+          Nanobot Agent 会自动提炼约束条件、建立多维加权评分矩阵、计算 ROI 与可逆性，并给出直接可执行的下一步行动清单。
+        </div>
+      </div>
+      <div id="decisionBoard" style="display:none;"></div>
+    </section>
+  </main>
+
+  <!-- Model Config Modal -->
+  <div class="modal-backdrop" id="configModal">
+    <div class="modal">
+      <div class="card-title" style="font-size:16px; margin-bottom:16px;">⚙ 配置 Nanobot 底层引擎</div>
+      <div class="field">
+        <label>底层引擎（Provider）</label>
+        <select id="cfgProvider" onchange="onProviderChange()">
+          <option value="antigravity_cli">Antigravity CLI (-gy / agy) · 默认推荐</option>
+          <option value="deepseek">DeepSeek (deepseek)</option>
+          <option value="openai">OpenAI (openai)</option>
+          <option value="openrouter">OpenRouter (openrouter)</option>
+          <option value="dashscope">阿里云百炼 / 通义千问 (dashscope)</option>
+          <option value="ollama">本地 Ollama (ollama)</option>
+        </select>
+      </div>
+      <div class="field" id="agyModelSelectRow">
+        <label>Antigravity CLI 模型（默认 Gemini 4 Neon High）</label>
+        <select id="cfgAgyModel" onchange="document.getElementById('cfgModel').value=this.value"></select>
+      </div>
+      <div class="field">
+        <label>模型 ID（Model）</label>
+        <input id="cfgModel" placeholder="gemini-4-neon-high" />
+      </div>
+      <div class="field" id="agyBinaryRow">
+        <label>agy 可执行文件路径（留空自动识别本机 agy.EXE）</label>
+        <input id="cfgAgyBinary" placeholder="自动识别（如 C:\Users\...\agy.EXE）" />
+      </div>
+      <div class="field" id="cloudBaseRow" style="display:none;">
+        <label>API Base URL</label>
+        <input id="cfgApiBase" placeholder="https://api.deepseek.com/v1" />
+      </div>
+      <div class="field" id="cloudKeyRow" style="display:none;">
+        <label>API Key（保存至本地 config.json，不外传）</label>
+        <input id="cfgApiKey" type="password" placeholder="填入 API Key（留空则保持原值）" />
+      </div>
+      <div class="modal-footer">
+        <button class="btn-ghost" onclick="closeConfigModal()">取消</button>
+        <button class="btn-primary" style="padding:9px 18px;" onclick="saveConfig()">保存并启用</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const PROVIDER_PRESETS = {
+      antigravity_cli: { model: "gemini-4-neon-high", base: "" },
+      deepseek: { model: "deepseek/deepseek-chat", base: "https://api.deepseek.com/v1" },
+      openai: { model: "openai/gpt-4o-mini", base: "https://api.openai.com/v1" },
+      openrouter: { model: "openrouter/anthropic/claude-3.5-sonnet", base: "https://openrouter.ai/api/v1" },
+      dashscope: { model: "dashscope/qwen-plus", base: "https://dashscope.aliyuncs.com/compatible-mode/v1" },
+      ollama: { model: "ollama/qwen2.5:7b", base: "http://127.0.0.1:11434/v1" },
+    };
+
+    let agyModelsCache = [
+      { id: "gemini-4-neon-high", label: "Gemini 4 Neon (High) [默认]" },
+      { id: "gemini-4-neon-xhigh", label: "Gemini 4 Neon (XHigh)" },
+      { id: "gemini-4-neon-medium", label: "Gemini 4 Neon (Medium)" },
+      { id: "gemini-4-neon-low", label: "Gemini 4 Neon (Low)" },
+    ];
+
+    function syncConfigRows() {
+      const p = document.getElementById("cfgProvider").value;
+      const isAgy = p === "antigravity_cli";
+      document.getElementById("agyModelSelectRow").style.display = isAgy ? "block" : "none";
+      document.getElementById("agyBinaryRow").style.display = isAgy ? "block" : "none";
+      document.getElementById("cloudBaseRow").style.display = isAgy ? "none" : "block";
+      document.getElementById("cloudKeyRow").style.display = isAgy ? "none" : "block";
+    }
+
+    function renderAgyModelOptions(selectedModel) {
+      const sel = document.getElementById("cfgAgyModel");
+      sel.innerHTML = agyModelsCache.map(m =>
+        `<option value="${escapeHtml(m.id)}">${escapeHtml(m.label)} (${escapeHtml(m.id)})</option>`
+      ).join("");
+      const target = selectedModel || "gemini-4-neon-high";
+      if ([...sel.options].some(o => o.value === target)) sel.value = target;
+    }
+
+    async function loadAgyModels(selectedModel) {
+      renderAgyModelOptions(selectedModel);
+      try {
+        const res = await fetch("/api/agy/models");
+        const data = await res.json();
+        if (data.models && data.models.length) {
+          agyModelsCache = data.models;
+          renderAgyModelOptions(selectedModel);
+        }
+      } catch (e) {}
+    }
+
+    function useSample(text) {
+      document.getElementById("promptInput").value = text;
+      document.getElementById("promptInput").focus();
+    }
+
+    function escapeHtml(str) {
+      return String(str || "")
+        .replace(/&/g, "&amp;").replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+    }
+
+    async function loadStatus() {
+      const res = await fetch("/api/status");
+      const data = await res.json();
+      const dot = document.getElementById("modeDot");
+      const txt = document.getElementById("modeText");
+      if (data.mode === "antigravity_cli") {
+        dot.classList.add("live");
+        txt.innerText = `Antigravity CLI (-gy) · ${data.model}`;
+      } else if (data.nanobot_ready) {
+        dot.classList.add("live");
+        txt.innerText = `Nanobot LLM · ${data.model}`;
+      } else {
+        dot.classList.remove("live");
+        txt.innerText = "本地演示模式 · 未接入引擎";
+      }
+      document.getElementById("cfgProvider").value = data.provider || "antigravity_cli";
+      document.getElementById("cfgModel").value = data.model || "gemini-4-neon-high";
+      document.getElementById("cfgApiBase").value = data.api_base || "";
+      document.getElementById("cfgAgyBinary").value = data.agy_binary || "";
+      syncConfigRows();
+      await loadAgyModels(data.model);
+    }
+
+    async function loadHistory() {
+      const res = await fetch("/api/history?limit=8");
+      const data = await res.json();
+      const box = document.getElementById("historyList");
+      if (!data.items || !data.items.length) {
+        box.innerHTML = '<div class="trace-meta">暂无历史决策记录</div>';
+        return;
+      }
+      box.innerHTML = data.items.map(it => `
+        <div class="history-item">
+          <strong>${escapeHtml(it.title)}</strong>
+          <div style="color:#93c5fd; margin-bottom:4px;">推荐：${escapeHtml(it.recommended_option)}</div>
+          <div class="history-sub">
+            <span>${escapeHtml(it.category)} · 信心 ${it.confidence}%</span>
+            <span>${escapeHtml(it.created_at)}</span>
+          </div>
+        </div>
+      `).join("");
+    }
+
+    function addTrace(title, detail, cls = "") {
+      const list = document.getElementById("traceList");
+      const el = document.createElement("div");
+      el.className = `trace-item ${cls}`;
+      el.innerHTML = `<div class="trace-head"><span>${escapeHtml(title)}</span></div><div class="trace-meta">${escapeHtml(detail)}</div>`;
+      list.appendChild(el);
+      document.getElementById("traceCount").innerText = `${list.children.length} 条记录`;
+    }
+
+    function renderDecisionBoard(d, rawText) {
+      document.getElementById("emptyState").style.display = "none";
+      const board = document.getElementById("decisionBoard");
+      board.style.display = "block";
+
+      if (!d) {
+        board.innerHTML = `<div class="verdict-hero"><div class="tag">Nanobot 原始决策回复</div><pre style="white-space:pre-wrap; font-family:inherit; margin:0; line-height:1.7;">${escapeHtml(rawText || "无输出")}</pre></div>`;
+        return;
+      }
+
+      const optsHtml = (d.options || []).map((o, idx) => `
+        <div class="opt-row ${idx === 0 ? 'winner' : ''}">
+          <div class="opt-head">
+            <span class="opt-name">${idx === 0 ? '🏆 ' : `${idx + 1}. `}${escapeHtml(o.name)}</span>
+            <span class="opt-score">${o.score} 分</span>
+          </div>
+          <div class="bar-bg"><div class="bar-fill" style="width:${Math.min(100, Math.max(8, Number(o.score) || 0))}%"></div></div>
+          <div class="opt-details">
+            <div><strong style="color:#6ee7b7;">优势：</strong>${escapeHtml((o.pros || []).join("；"))}</div>
+            <div><strong style="color:#fca5a5;">代价：</strong>${escapeHtml((o.cons || []).join("；"))}</div>
+            ${o.fit_scenario ? `<div><strong style="color:#93c5fd;">适用前提：</strong>${escapeHtml(o.fit_scenario)}</div>` : ""}
+          </div>
+        </div>
+      `).join("");
+
+      const risksHtml = (d.risks || []).map(r => `
+        <div class="risk-item">
+          <div><span class="sev sev-${escapeHtml(r.severity || '中')}">${escapeHtml(r.severity || '中')}风险</span><strong>${escapeHtml(r.risk)}</strong></div>
+          <div style="color:var(--muted); margin-top:4px;">兜底预案：${escapeHtml(r.mitigation)}</div>
+        </div>
+      `).join("");
+
+      const actionsHtml = (d.action_plan || []).map((a, i) => `
+        <div class="action-item">
+          <div style="display:flex; justify-content:space-between; margin-bottom:3px;">
+            <strong>Step ${i + 1} · ${escapeHtml(a.step)}</strong>
+            <span style="color:#93c5fd; font-size:12px; white-space:nowrap; margin-left:8px;">${escapeHtml(a.timeframe || '')}</span>
+          </div>
+          <div style="color:var(--muted); font-size:12px;">交付物：${escapeHtml(a.deliverable || '')}</div>
+        </div>
+      `).join("");
+
+      board.innerHTML = `
+        <div class="verdict-hero">
+          <div class="verdict-top">
+            <div>
+              <span class="tag">${escapeHtml(d.category || '智能决策')} · ${escapeHtml(d.engine || (d.mode === 'antigravity_cli' ? 'Antigravity CLI (-gy)' : (d.mode === 'nanobot_llm' ? 'Nanobot LLM' : 'Nanobot 本地工具链')))}</span>
+              <div class="verdict-option">推荐方案：${escapeHtml(d.recommended_option)}</div>
+              <p class="verdict-text">${escapeHtml(d.verdict)}</p>
+            </div>
+            <div class="conf-box">
+              <div class="conf-num">${escapeHtml(d.confidence)}%</div>
+              <div class="conf-label">综合信心指数</div>
+            </div>
+          </div>
+          ${d.summary ? `<div style="margin-top:12px; padding-top:10px; border-top:1px solid rgba(255,255,255,0.12); font-size:12.5px; color:#cbd5e1;">问题提炼：${escapeHtml(d.summary)}</div>` : ""}
+        </div>
+
+        <div class="card-title">📊 候选方案多维加权评分矩阵</div>
+        <div style="margin-bottom:18px;">${optsHtml}</div>
+
+        <div class="grid-2">
+          <div>
+            <div class="card-title">⚠ 关键风险与止损兜底</div>
+            ${risksHtml}
+          </div>
+          <div>
+            <div class="card-title">🚀 立即执行的下一步清单</div>
+            ${actionsHtml}
+          </div>
+        </div>
+      `;
+    }
+
+    async function runDecision() {
+      const prompt = document.getElementById("promptInput").value.trim();
+      if (!prompt) return;
+
+      const btn = document.getElementById("runBtn");
+      btn.disabled = true;
+      btn.innerText = "Nanobot 决策推演中…";
+      document.getElementById("traceList").innerHTML = "";
+      document.getElementById("traceCount").innerText = "运行中";
+
+      try {
+        const resp = await fetch("/api/decide/stream", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ prompt }),
+        });
+
+        const reader = resp.body.getReader();
+        const decoder = new TextDecoder("utf-8");
+        let buffer = "";
+
+        while (true) {
+          const { value, done } = await reader.read();
+          if (done) break;
+          buffer += decoder.decode(value, { stream: true });
+          const parts = buffer.split("\n\n");
+          buffer = parts.pop() || "";
+
+          for (const part of parts) {
+            if (!part.startsWith("data: ")) continue;
+            const ev = JSON.parse(part.slice(6));
+            if (ev.type === "status") {
+              addTrace("系统状态", ev.message, (ev.mode === "nanobot_llm" || ev.mode === "antigravity_cli") ? "done" : "warn");
+            } else if (ev.type === "reasoning") {
+              addTrace("意图识别与推演", ev.delta.trim());
+            } else if (ev.type === "tool_started") {
+              const s = JSON.stringify(ev.arguments);
+              addTrace(`调用工具：${ev.name}`, s.length > 180 ? s.slice(0, 180) + "…" : s);
+            } else if (ev.type === "tool_completed") {
+              const raw = typeof ev.result === "string" ? ev.result : JSON.stringify(ev.result);
+              addTrace(`工具完成：${ev.name}`, raw.length > 180 ? raw.slice(0, 180) + "…" : raw, "done");
+            } else if (ev.type === "error") {
+              addTrace("降级提示", ev.message, "warn");
+            } else if (ev.type === "completed") {
+              addTrace("决策完成", `已调用工具：${(ev.tools_used || []).join(", ")}`, "done");
+              renderDecisionBoard(ev.decision, ev.raw_text);
+              loadHistory();
+            }
+          }
+        }
+      } catch (err) {
+        addTrace("请求异常", String(err), "warn");
+      } finally {
+        btn.disabled = false;
+        btn.innerText = "开始智能决策 →";
+      }
+    }
+
+    function openConfigModal() { syncConfigRows(); document.getElementById("configModal").classList.add("open"); }
+    function closeConfigModal() { document.getElementById("configModal").classList.remove("open"); }
+    function onProviderChange() {
+      const p = document.getElementById("cfgProvider").value;
+      const preset = PROVIDER_PRESETS[p];
+      if (preset) {
+        document.getElementById("cfgModel").value = preset.model;
+        document.getElementById("cfgApiBase").value = preset.base;
+      }
+      syncConfigRows();
+    }
+
+    async function saveConfig() {
+      const body = {
+        provider: document.getElementById("cfgProvider").value,
+        model: document.getElementById("cfgModel").value,
+        api_base: document.getElementById("cfgApiBase").value,
+        api_key: document.getElementById("cfgApiKey").value,
+        agy_binary: document.getElementById("cfgAgyBinary").value,
+      };
+      await fetch("/api/config", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body),
+      });
+      document.getElementById("cfgApiKey").value = "";
+      closeConfigModal();
+      await loadStatus();
+    }
+
+    document.getElementById("promptInput").addEventListener("keydown", (e) => {
+      if ((e.ctrlKey || e.metaKey) && e.key === "Enter") runDecision();
+    });
+
+    loadStatus();
+    loadHistory();
+  </script>
+</body>
+</html>

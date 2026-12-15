@@ -1,0 +1,42 @@
+{
+  "agents": {
+    "defaults": {
+      "workspace": "C:/Users/admin/Desktop/nanobot-decision-workbench/workspace",
+      "model": "gemini-4-neon-high",
+      "provider": "antigravity_cli",
+      "temperature": 0.2,
+      "max_tokens": 4096,
+      "max_tool_iterations": 8,
+      "timezone": "Asia/Shanghai",
+      "bot_name": "Nanobot决策工作台",
+      "bot_icon": "🧭"
+    }
+  },
+  "antigravity_cli": {
+    "binary_path": "",
+    "model": "gemini-4-neon-high",
+    "effort": ""
+  },
+  "providers": {
+    "deepseek": {
+      "api_key": "",
+      "api_base": "https://api.deepseek.com/v1"
+    },
+    "openai": {
+      "api_key": "",
+      "api_base": "https://api.openai.com/v1"
+    },
+    "openrouter": {
+      "api_key": "",
+      "api_base": "https://openrouter.ai/api/v1"
+    },
+    "dashscope": {
+      "api_key": "",
+      "api_base": "https://dashscope.aliyuncs.com/compatible-mode/v1"
+    },
+    "ollama": {
+      "api_key": "ollama",
+      "api_base": "http://127.0.0.1:11434/v1"
+    }
+  }
+}
