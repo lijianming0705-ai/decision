@@ -1,0 +1,110 @@
+{
+  "brand": "Decision",
+  "generator": {
+    "mcp_server": "meshy",
+    "mcp_tool": "meshy_text_to_image",
+    "brand_model_alias": "nano banana3",
+    "ai_model": "nano-banana-pro",
+    "task_id": "01a27984-e5b6-7362-927e-8cac7076b170",
+    "status": "SUCCEEDED",
+    "consumed_credits": 9,
+    "created_at_ms": 1797335082664,
+    "finished_at_ms": 1797335099298,
+    "parameters": {
+      "ai_model": "nano-banana-pro",
+      "aspect_ratio": "1:1",
+      "remove_background": true,
+      "response_format": "json"
+    },
+    "prompt": "Ultra-clean flat 2D vector app icon logo mark for Decision, inspired by minimalist Swiss and Tesla geometric precision. Centered bold monogram symbol: a crisp solid obsidian black (#171A20) geometric prism diamond frame open on one side, enclosing a clean electric blue (#3E6AE1) upward branching node and dot. Strictly 2D flat solid colors (#171A20 and #3E6AE1 only), thick uniform geometric strokes, zero 3D bevels, zero shadows, zero gradients, zero textures, zero text, centered with generous margin, crystal clear silhouette at 28px and 32px icon sizes, isolated on pure solid white background.",
+    "initial_attempt_task_id": "01a27984-3553-75ac-a1ad-c836156d914f",
+    "refinement_note": "Initial attempt had asymmetric spear/bevel artifacts; prompt was refined once for crisp 2D flat geometric prism + branching node symmetry."
+  },
+  "packaging": {
+    "script": "scripts/build_logo_assets.py",
+    "library": "Pillow 13.0.0",
+    "resampling": "LANCZOS"
+  },
+  "outputs": {
+    "raw": {
+      "path": "static/assets/decision-logo-raw.png",
+      "format": "PNG",
+      "size": [
+        1024,
+        1024
+      ],
+      "mode": "RGBA",
+      "bytes": 502172,
+      "sha256": "951c642fc49a72ec3fbcc561ba903fac157c0ec3be267b1e48743a2f10637a74"
+    },
+    "logo_256": {
+      "path": "static/assets/decision-logo.png",
+      "format": "PNG",
+      "size": [
+        256,
+        256
+      ],
+      "mode": "RGBA",
+      "bytes": 34015,
+      "sha256": "5790ff9c962c0853fc25186148e57ab1d1139148257246e4129568fe75bbde5a"
+    },
+    "logo_64": {
+      "path": "static/assets/decision-logo-64.png",
+      "format": "PNG",
+      "size": [
+        64,
+        64
+      ],
+      "mode": "RGBA",
+      "bytes": 4358,
+      "sha256": "9b47023f8f006345b236d4d3d09e1221dcb10533bb512a65c02106eef8c4221a"
+    },
+    "favicon_32": {
+      "path": "static/favicon-32x32.png",
+      "format": "PNG",
+      "size": [
+        32,
+        32
+      ],
+      "mode": "RGBA",
+      "bytes": 1514,
+      "sha256": "df4798528e28efaa3a1696695d785288b51dc635caa39d520f085165e8946862"
+    },
+    "apple_touch_icon": {
+      "path": "static/apple-touch-icon.png",
+      "format": "PNG",
+      "size": [
+        180,
+        180
+      ],
+      "mode": "RGB",
+      "bytes": 16268,
+      "sha256": "912289322b779aa3fa164c87e975a9932d8de59f3a148c7fee45c46921229f4d"
+    },
+    "favicon_ico": {
+      "path": "static/favicon.ico",
+      "format": "ICO",
+      "size": [
+        48,
+        48
+      ],
+      "mode": "RGBA",
+      "bytes": 5526,
+      "sha256": "3fe011f598476068e9cc5bfb4e1279b7fba7326d9fc6365f6ba96c79cb61df97",
+      "ico_sizes": [
+        [
+          16,
+          16
+        ],
+        [
+          32,
+          32
+        ],
+        [
+          48,
+          48
+        ]
+      ]
+    }
+  }
+}

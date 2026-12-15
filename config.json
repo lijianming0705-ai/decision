@@ -8,7 +8,7 @@
       "max_tokens": 4096,
       "max_tool_iterations": 8,
       "timezone": "Asia/Shanghai",
-      "bot_name": "Nanobot决策工作台",
+      "bot_name": "Decision",
       "bot_icon": "🧭"
     }
   },
