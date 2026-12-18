@@ -35,8 +35,9 @@ export class AuthBillingController {
     this.state = {
       loaded: false,
       authenticated: false,
-      auth_mode: "sandbox",
-      sandbox_available: true,
+      auth_mode: "disabled",
+      google_auth_enabled: false,
+      sandbox_available: false,
       stripe_mode: "sandbox",
       user: null,
       subscription: null,
@@ -129,7 +130,11 @@ export class AuthBillingController {
       const data = await res.json();
       this.state.loaded = true;
       this.state.authenticated = Boolean(data.authenticated);
-      this.state.auth_mode = data.auth_mode || "sandbox";
+      this.state.auth_mode = data.auth_mode || "disabled";
+      this.state.google_auth_enabled =
+        data.google_auth_enabled !== undefined
+          ? Boolean(data.google_auth_enabled)
+          : this.state.auth_mode !== "disabled";
       this.state.sandbox_available = Boolean(data.sandbox_available);
       this.state.user = data.user || null;
       this.state.subscription = data.subscription || null;
@@ -226,22 +231,27 @@ export class AuthBillingController {
     const landingBar = document.getElementById("landingQuotaBar");
 
     const authed = this.isAuthenticated();
+    const authDisabled = this.state.auth_mode === "disabled" || !this.state.google_auth_enabled;
     const user = this.state.user;
     const q = this.getQuotaSummary();
 
     if (authed && user) {
       if (authBtn) authBtn.style.display = "none";
       if (accountBtn) {
-        accountBtn.style.display = "inline-flex";
-        const avatarEl = document.getElementById("accountAvatar");
-        const nameEl = document.getElementById("accountName");
-        if (nameEl) nameEl.textContent = user.name || user.email || "User";
-        if (avatarEl) {
-          if (user.avatar_url) {
-            avatarEl.innerHTML = `<img src="${escapeHtml(user.avatar_url)}" alt="" width="20" height="20" />`;
-          } else {
-            const initial = (user.name || user.email || "D").trim().charAt(0).toUpperCase();
-            avatarEl.textContent = initial;
+        if (authDisabled) {
+          accountBtn.style.display = "none";
+        } else {
+          accountBtn.style.display = "inline-flex";
+          const avatarEl = document.getElementById("accountAvatar");
+          const nameEl = document.getElementById("accountName");
+          if (nameEl) nameEl.textContent = user.name || user.email || "User";
+          if (avatarEl) {
+            if (user.avatar_url) {
+              avatarEl.innerHTML = `<img src="${escapeHtml(user.avatar_url)}" alt="" width="20" height="20" />`;
+            } else {
+              const initial = (user.name || user.email || "D").trim().charAt(0).toUpperCase();
+              avatarEl.textContent = initial;
+            }
           }
         }
       }
@@ -272,24 +282,31 @@ export class AuthBillingController {
           ?.addEventListener("click", () => this.openBillingModal());
       }
     } else {
-      if (authBtn) authBtn.style.display = "inline-flex";
+      if (authBtn) authBtn.style.display = authDisabled ? "none" : "inline-flex";
       if (accountBtn) accountBtn.style.display = "none";
       if (quotaBtn) quotaBtn.style.display = "none";
       if (landingBar) {
-        landingBar.innerHTML = `
-          <span>${escapeHtml(t("landing.ctaSignedOut"))}</span>
-          <button type="button" class="btn-link" id="landingSignInBtn">${escapeHtml(
-            t("nav.signIn")
-          )}</button>
-        `;
-        document
-          .getElementById("landingSignInBtn")
-          ?.addEventListener("click", () => this.openAuthModal());
+        if (authDisabled) {
+          landingBar.innerHTML = "";
+        } else {
+          landingBar.innerHTML = `
+            <span>${escapeHtml(t("landing.ctaSignedOut"))}</span>
+            <button type="button" class="btn-link" id="landingSignInBtn">${escapeHtml(
+              t("nav.signIn")
+            )}</button>
+          `;
+          document
+            .getElementById("landingSignInBtn")
+            ?.addEventListener("click", () => this.openAuthModal());
+        }
       }
     }
   }
 
   openAuthModal({ pendingAction = null, reasonMessage = "" } = {}) {
+    if (this.state.auth_mode === "disabled" || !this.state.google_auth_enabled) {
+      return;
+    }
     if (typeof this.onBeforeOpenModal === "function") {
       this.onBeforeOpenModal("auth");
     }
@@ -488,22 +505,29 @@ export class AuthBillingController {
     // Account summary row
     const accountBox = document.getElementById("billingAccountSummary");
     const user = this.state.user;
+    const authDisabled = this.state.auth_mode === "disabled" || !this.state.google_auth_enabled;
     if (accountBox && user) {
-      accountBox.innerHTML = `
-        <div class="billing-user-info">
-          <span class="billing-user-name">${escapeHtml(
-            t("auth.signedInAs", { name: user.name || user.email })
-          )}</span>
-          <span class="billing-user-email">${escapeHtml(user.email || "")}</span>
-          ${user.is_sandbox ? `<span class="chain-pill">${escapeHtml(t("auth.sandboxBadge"))}</span>` : ""}
-        </div>
-        <button type="button" class="btn-subtle" id="billingSignOutBtn">${escapeHtml(
-          t("auth.logoutBtn")
-        )}</button>
-      `;
-      document
-        .getElementById("billingSignOutBtn")
-        ?.addEventListener("click", () => this.logout());
+      if (authDisabled) {
+        accountBox.style.display = "none";
+        accountBox.innerHTML = "";
+      } else {
+        accountBox.style.display = "";
+        accountBox.innerHTML = `
+          <div class="billing-user-info">
+            <span class="billing-user-name">${escapeHtml(
+              t("auth.signedInAs", { name: user.name || user.email })
+            )}</span>
+            <span class="billing-user-email">${escapeHtml(user.email || "")}</span>
+            ${user.is_sandbox ? `<span class="chain-pill">${escapeHtml(t("auth.sandboxBadge"))}</span>` : ""}
+          </div>
+          <button type="button" class="btn-subtle" id="billingSignOutBtn">${escapeHtml(
+            t("auth.logoutBtn")
+          )}</button>
+        `;
+        document
+          .getElementById("billingSignOutBtn")
+          ?.addEventListener("click", () => this.logout());
+      }
     }
 
     // Current plan & usage bar

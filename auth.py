@@ -56,9 +56,13 @@ def has_live_google_creds() -> bool:
     return bool(get_google_client_id() and get_google_client_secret())
 
 
+def is_google_auth_enabled() -> bool:
+    return get_auth_mode() != "disabled"
+
+
 def is_sandbox_available() -> bool:
-    mode = _env("AUTH_MODE", "auto").lower()
-    if mode == "google":
+    mode = _env("AUTH_MODE", "disabled").lower()
+    if mode in ("disabled", "none", "off", "false", "google"):
         return False
     if mode == "sandbox":
         return True
@@ -67,12 +71,22 @@ def is_sandbox_available() -> bool:
 
 
 def get_auth_mode() -> str:
-    mode = _env("AUTH_MODE", "auto").lower()
+    mode = _env("AUTH_MODE", "disabled").lower()
+    if mode in ("disabled", "none", "off", "false"):
+        return "disabled"
     if mode == "google":
         return "google"
     if mode == "sandbox":
         return "sandbox"
     return "google" if has_live_google_creds() else "sandbox"
+
+
+def get_or_create_local_user() -> dict[str, Any]:
+    return db.upsert_sandbox_user(
+        email="local@decision.local",
+        name="Local Workspace",
+        locale="en",
+    )
 
 
 def get_auth_secret() -> str:
@@ -171,6 +185,8 @@ def serialize_user(user: dict[str, Any] | None) -> dict[str, Any] | None:
 
 
 def get_optional_user(request: Request) -> dict[str, Any] | None:
+    if not is_google_auth_enabled():
+        return get_or_create_local_user()
     cookie_val = request.cookies.get(SESSION_COOKIE_NAME)
     token_hash = _verify_session_token(cookie_val)
     if not token_hash:
@@ -201,11 +217,13 @@ def _derive_redirect_uri(request: Request) -> str:
 async def auth_me(request: Request):
     user = get_optional_user(request)
     mode = get_auth_mode()
+    google_enabled = is_google_auth_enabled()
     sandbox_ok = is_sandbox_available()
     if not user:
         return {
             "authenticated": False,
             "auth_mode": mode,
+            "google_auth_enabled": google_enabled,
             "sandbox_available": sandbox_ok,
             "user": None,
             "subscription": None,
@@ -216,6 +234,7 @@ async def auth_me(request: Request):
     return {
         "authenticated": True,
         "auth_mode": mode,
+        "google_auth_enabled": google_enabled,
         "sandbox_available": sandbox_ok,
         "user": serialize_user(user),
         "subscription": sub,
@@ -225,6 +244,12 @@ async def auth_me(request: Request):
 
 @router.get("/google/login")
 async def auth_google_login(request: Request, redirect_to: str | None = "/"):
+    if not is_google_auth_enabled():
+        raise db.AppError(
+            status_code=403,
+            detail="Google account login is disabled",
+            code="GOOGLE_AUTH_DISABLED",
+        )
     safe_redirect = validate_redirect_to(redirect_to)
     state = secrets.token_urlsafe(32)
     verifier, challenge = _make_pkce_pair()
@@ -259,6 +284,12 @@ async def auth_google_login(request: Request, redirect_to: str | None = "/"):
 
 @router.get("/google/sandbox-consent", response_class=HTMLResponse)
 async def auth_google_sandbox_consent(state: str = ""):
+    if not is_google_auth_enabled():
+        raise db.AppError(
+            status_code=403,
+            detail="Google account login is disabled",
+            code="GOOGLE_AUTH_DISABLED",
+        )
     if not is_sandbox_available():
         raise db.AppError(
             status_code=403,
@@ -315,6 +346,12 @@ async def auth_google_callback(
     email: str | None = None,
     name: str | None = None,
 ):
+    if not is_google_auth_enabled():
+        raise db.AppError(
+            status_code=403,
+            detail="Google account login is disabled",
+            code="GOOGLE_AUTH_DISABLED",
+        )
     if error and not code:
         if state:
             db.consume_oauth_state(state)
@@ -427,6 +464,12 @@ async def auth_google_callback(
 
 @router.post("/sandbox/login")
 async def auth_sandbox_login(req: SandboxLoginRequest, response: Response):
+    if not is_google_auth_enabled():
+        raise db.AppError(
+            status_code=403,
+            detail="Google account login is disabled",
+            code="GOOGLE_AUTH_DISABLED",
+        )
     if not is_sandbox_available():
         raise db.AppError(
             status_code=403,
