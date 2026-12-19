@@ -35,8 +35,8 @@ export class AuthBillingController {
     this.state = {
       loaded: false,
       authenticated: false,
-      auth_mode: "disabled",
-      google_auth_enabled: false,
+      auth_mode: "google",
+      google_auth_enabled: true,
       sandbox_available: false,
       stripe_mode: "sandbox",
       user: null,
@@ -96,6 +96,9 @@ export class AuthBillingController {
       this._emitToast(t("auth.authErrorPrefix", { error: urlParams.authError }), "error");
     }
     this.renderAll();
+    if (this.state.auth_mode === "google" && !this.isAuthenticated()) {
+      this.openAuthModal({ reasonMessage: t("auth.authRequired") });
+    }
   }
 
   _consumeUrlFeedbackParams() {

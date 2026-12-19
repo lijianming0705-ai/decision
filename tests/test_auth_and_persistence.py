@@ -383,34 +383,34 @@ class TestPersistenceRouteGuardsAndIsolation(unittest.TestCase, _EnvSandboxMixin
             self.assertEqual(resp.status_code, 403)
             self.assertEqual(resp.json().get("code"), "CUSTOM_AGY_BINARY_DISABLED")
 
-    def test_google_auth_disabled_by_default(self) -> None:
+    def test_mandatory_google_auth_by_default(self) -> None:
         prev = os.environ.pop("AUTH_MODE", None)
         try:
             with TestClient(app_mod.app) as client:
                 me = client.get("/api/auth/me")
                 self.assertEqual(me.status_code, 200)
                 me_body = me.json()
-                self.assertEqual(me_body["auth_mode"], "disabled")
-                self.assertFalse(me_body["google_auth_enabled"])
-                self.assertTrue(me_body["authenticated"])
-                self.assertIsNotNone(me_body["user"])
+                self.assertEqual(me_body["auth_mode"], "google")
+                self.assertTrue(me_body["google_auth_enabled"])
+                self.assertFalse(me_body["sandbox_available"])
+                self.assertFalse(me_body["authenticated"])
+                self.assertIsNone(me_body["user"])
 
-                for path in (
-                    "/api/auth/google/login",
-                    "/api/auth/google/callback?code=x&state=y",
-                    "/api/auth/google/sandbox-consent?state=y",
-                ):
-                    r = client.get(path, follow_redirects=False)
-                    self.assertEqual(r.status_code, 403)
-                    self.assertEqual(r.json().get("code"), "GOOGLE_AUTH_DISABLED")
+                # Protected routes require authentication
+                self.assertEqual(client.get("/api/history").status_code, 401)
+                self.assertEqual(client.get("/api/usage").status_code, 401)
 
+                # Sandbox login is blocked in mandatory google mode
                 sb = client.post("/api/auth/sandbox/login", json={"email": "x@example.com"})
                 self.assertEqual(sb.status_code, 403)
-                self.assertEqual(sb.json().get("code"), "GOOGLE_AUTH_DISABLED")
+                self.assertEqual(sb.json().get("code"), "SANDBOX_DISABLED")
 
-                # History & usage work directly without Google sign-in
-                self.assertEqual(client.get("/api/history").status_code, 200)
-                self.assertEqual(client.get("/api/usage").status_code, 200)
+                # Explicit disabled mode still works if opted in
+                os.environ["AUTH_MODE"] = "disabled"
+                me_dis = client.get("/api/auth/me").json()
+                self.assertEqual(me_dis["auth_mode"], "disabled")
+                self.assertFalse(me_dis["google_auth_enabled"])
+                self.assertTrue(me_dis["authenticated"])
         finally:
             if prev is None:
                 os.environ.pop("AUTH_MODE", None)

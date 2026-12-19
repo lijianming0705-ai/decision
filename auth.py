@@ -61,7 +61,7 @@ def is_google_auth_enabled() -> bool:
 
 
 def is_sandbox_available() -> bool:
-    mode = _env("AUTH_MODE", "disabled").lower()
+    mode = _env("AUTH_MODE", "google").lower()
     if mode in ("disabled", "none", "off", "false", "google"):
         return False
     if mode == "sandbox":
@@ -71,7 +71,7 @@ def is_sandbox_available() -> bool:
 
 
 def get_auth_mode() -> str:
-    mode = _env("AUTH_MODE", "disabled").lower()
+    mode = _env("AUTH_MODE", "google").lower()
     if mode in ("disabled", "none", "off", "false"):
         return "disabled"
     if mode == "google":
